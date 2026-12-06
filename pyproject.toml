@@ -40,7 +40,7 @@ dependencies = [
   "platformdirs",
   "prettytable>=3.18",
   "pyyaml",
-  "termcolor>=3.2",
+  "termcolor>=3.4",
   "urllib3>=2",
   "yaspin",
 ]

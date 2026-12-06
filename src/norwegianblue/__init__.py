@@ -11,7 +11,7 @@ import datetime as dt
 import sys
 from functools import cache
 
-from termcolor import can_colorize, colored
+from termcolor import bold, can_colorize, colored
 
 from . import _version
 
@@ -320,7 +320,7 @@ def _prettytable(
 
     for header in headers:
         left_align = header in ("cycle", "latest", "link")
-        display_header = colored(header, attrs=["bold"]) if do_color else header
+        display_header = bold(header) if do_color else header
         col_data = [row.get(header, "") for row in data]
         table.add_column(display_header, col_data)
 
@@ -340,7 +340,7 @@ def _prettytable(
         if format_ == "markdown":
             title_prefix = f"## {title}\n\n"
         else:
-            table.title = colored(title, attrs=["bold"]) if do_color else title
+            table.title = bold(title) if do_color else title
 
     return title_prefix + table.get_string()
 
