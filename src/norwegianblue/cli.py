@@ -22,7 +22,7 @@ import contextlib
 import os
 import sys
 
-from termcolor import colored
+from termcolor import yellow
 
 import norwegianblue
 from norwegianblue import _cache
@@ -143,7 +143,7 @@ def main() -> None:
 
             prompt = f"{e}{' [Y/n] ' if suggestion else ''}"
             if args.color != "no":
-                prompt = colored(prompt, "yellow")
+                prompt = yellow(prompt)
             if not suggestion:
                 print(prompt)
                 print()
