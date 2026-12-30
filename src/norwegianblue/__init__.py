@@ -40,13 +40,24 @@ def error_404_text(product: str, suggestion: str) -> str:
     )
 
 
+class ProductNotFoundError(ValueError):
+    def __init__(self, product: str, suggestion: str) -> None:
+        self.suggestion = suggestion
+        super().__init__(error_404_text(product, suggestion))
+
+
 def norwegianblue(
     product: str = "all",
     format: str | None = "pretty",
     color: str = "yes",
     show_title: bool = False,
 ) -> str | list[dict]:
-    """Call the API and return result"""
+    """Return the releases for a product or a single product@cycle."""
+    product, separator, cycle = product.partition("@")
+    if separator and (not product or not cycle or product.lower() == "all"):
+        msg = "Use product@cycle to select a single release."
+        raise ValueError(msg)
+
     if format == "md":
         format = "markdown"
     if product == "norwegianblue":
@@ -84,9 +95,7 @@ def norwegianblue(
 
         _print_verbose("HTTP status code:", r.status)
         if r.status == 404:
-            suggestion = suggest_product(product)
-            msg = error_404_text(product, suggestion)
-            raise ValueError(msg)
+            raise ProductNotFoundError(product, suggest_product(product))
 
         # Raise if we made a bad request
         # (4XX client error or 5XX server error response)
@@ -97,6 +106,13 @@ def norwegianblue(
         res = json.loads(r.data.decode("utf-8"))
 
         _cache.save(cache_file, res)
+
+    if separator:
+        # Match the original cycle before adding LTS labels or formatting links.
+        res = [row for row in res if str(row["cycle"]) == cycle]
+        if not res:
+            msg = f"Cycle '{cycle}' not found for '{product}'."
+            raise ValueError(msg)
 
     if format == "json":
         import json

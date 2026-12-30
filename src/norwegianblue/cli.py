@@ -5,6 +5,7 @@ CLI to show end-of-life dates for a number of products, from https://endoflife.d
 For example:
 
 * `eol python` to see Python EOLs
+* `eol django@5.1` to see a single release cycle
 * `eol ubuntu` to see Ubuntu EOLs
 * `eol centos fedora` to see CentOS and Fedora EOLs
 * `eol all` or `eol` to list all available products
@@ -130,41 +131,38 @@ def main() -> None:
     )
 
     for product in args.product:
-        try:
-            with _spinner():
-                output = norwegianblue.norwegianblue(
-                    product=product,
-                    format=args.formatter,
-                    color=args.color,
-                    show_title=show_title,
-                )
-        except ValueError as e:
-            suggestion = norwegianblue.suggest_product(product)
+        for retry in (False, True):
+            try:
+                with _spinner():
+                    output = norwegianblue.norwegianblue(
+                        product=product,
+                        format=args.formatter,
+                        color=args.color,
+                        show_title=show_title,
+                    )
+            except ValueError as e:
+                suggestion = ""
+                if not retry and isinstance(e, norwegianblue.ProductNotFoundError):
+                    suggestion = e.suggestion
+                prompt = f"{e}{' [Y/n] ' if suggestion else ''}"
+                if args.color != "no":
+                    prompt = yellow(prompt)
+                if not suggestion:
+                    print(prompt)
+                    break
+                if input(prompt) not in ("", "y", "Y"):
+                    break
+                _, separator, cycle = product.partition("@")
+                product = suggestion + separator + cycle
+            else:
+                print(output)
+                if args.web:
+                    import webbrowser
 
-            prompt = f"{e}{' [Y/n] ' if suggestion else ''}"
-            if args.color != "no":
-                prompt = yellow(prompt)
-            if not suggestion:
-                print(prompt)
-                print()
-                continue
-            answer = input(prompt)
-            if answer not in ("", "y", "Y"):
-                print()
-                continue
-            with _spinner():
-                output = norwegianblue.norwegianblue(
-                    product=suggestion,
-                    format=args.formatter,
-                    color=args.color,
-                    show_title=show_title,
-                )
-        print(output)
+                    name = product.partition("@")[0]
+                    webbrowser.open_new_tab(f"https://endoflife.date/{name.lower()}")
+                break
         print()
-        if args.web:
-            import webbrowser
-
-            webbrowser.open_new_tab(f"https://endoflife.date/{product.lower()}")
 
 
 if __name__ == "__main__":
