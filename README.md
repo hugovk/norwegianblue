@@ -70,9 +70,9 @@ https://kislyuk.github.io/argcomplete/
 
 Run `norwegianblue` or `eol`, they do the same thing.
 
-Use `product@cycle` for an exact match. For example, `eol django@4.2` selects
-the 4.2 cycle even when it is displayed as `4.2 LTS`. Quote the whole argument
-if the cycle contains spaces, e.g. `eol "surface@Surface Laptop (1st gen)"`.
+Use `product@cycle` for an exact match. For example, `eol django@4.2` selects the 4.2
+cycle even when it is displayed as `4.2 LTS`. Quote the whole argument if the cycle
+contains spaces, e.g. `eol "surface@Surface Laptop (1st gen)"`.
 
 Top-level help:
 
