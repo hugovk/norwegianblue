@@ -70,6 +70,10 @@ https://kislyuk.github.io/argcomplete/
 
 Run `norwegianblue` or `eol`, they do the same thing.
 
+Use `product@cycle` for an exact match. For example, `eol django@4.2` selects the 4.2
+cycle even when it is displayed as `4.2 LTS`. Quote the whole argument if the cycle
+contains spaces, e.g. `eol "surface@Surface Laptop (1st gen)"`.
+
 Top-level help:
 
 <!-- [[[cog
@@ -89,6 +93,7 @@ CLI to show end-of-life dates for a number of products, from https://endoflife.d
 For example:
 
 * `eol python` to see Python EOLs
+* `eol django@5.1` to see a single release cycle
 * `eol ubuntu` to see Ubuntu EOLs
 * `eol centos fedora` to see CentOS and Fedora EOLs
 * `eol all` or `eol` to list all available products

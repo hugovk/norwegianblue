@@ -116,6 +116,66 @@ class TestNorwegianBlue:
         assert output.strip() == expected.strip()
         assert_called_with_url(mock_request, "https://endoflife.date/api/ubuntu.json")
 
+    @pytest.mark.parametrize(
+        "cycle", ["5.1", "Surface Laptop (1st gen)", "releng/12.1"]
+    )
+    @mock.patch("urllib3.request")
+    def test_single_cycle(self, mock_request, cycle: str) -> None:
+        selected = {"cycle": cycle, "lts": True}
+        rows = [{"cycle": cycle + "0"}, selected]
+        mock_request.return_value = mock_urllib3_response(json.dumps(rows))
+
+        output = norwegianblue.norwegianblue(f"product@{cycle}", format="json")
+
+        assert json.loads(output) == [selected]
+        assert_called_with_url(mock_request, "https://endoflife.date/api/product.json")
+
+    @mock.patch("urllib3.request")
+    def test_single_cycle_lts(self, mock_request) -> None:
+        mock_request.return_value = mock_urllib3_response(SAMPLE_RESPONSE_JSON_UBUNTU)
+
+        output = norwegianblue.norwegianblue("ubuntu@22.04", format="md", color="no")
+
+        assert "22.04 LTS" in output
+        assert "20.04" not in output
+        assert_called_with_url(mock_request, "https://endoflife.date/api/ubuntu.json")
+
+    @mock.patch("urllib3.request")
+    def test_unknown_cycle(self, mock_request) -> None:
+        mock_request.return_value = mock_urllib3_response(SAMPLE_RESPONSE_JSON_UBUNTU)
+        with pytest.raises(ValueError, match="Cycle '22' not found for 'ubuntu'"):
+            norwegianblue.norwegianblue("ubuntu@22", format=None)
+        assert_called_with_url(mock_request, "https://endoflife.date/api/ubuntu.json")
+
+    @pytest.mark.parametrize("product", ["@5.1", "django@", "all@5.1"])
+    @mock.patch("urllib3.request")
+    def test_invalid_cycle_query(self, mock_request, product: str) -> None:
+        with pytest.raises(ValueError, match="product@cycle"):
+            norwegianblue.norwegianblue(product)
+        mock_request.assert_not_called()
+
+    @mock.patch("urllib3.request")
+    def test_corrected_product_keeps_cycle(self, mock_request, capsys) -> None:
+        from norwegianblue import cli
+
+        mock_request.side_effect = [
+            mock_urllib3_response("", status=404),
+            mock_urllib3_response(SAMPLE_RESPONSE_JSON_UBUNTU),
+        ]
+        with (
+            mock.patch("sys.argv", ["eol", "ubunt@22.04", "--json", "--web"]),
+            mock.patch("atexit.register"),
+            mock.patch("norwegianblue.suggest_product", return_value="ubuntu"),
+            mock.patch("builtins.input", return_value="y"),
+            mock.patch("webbrowser.open_new_tab") as open_tab,
+        ):
+            cli.main()
+
+        assert json.loads(capsys.readouterr().out) == [
+            json.loads(SAMPLE_RESPONSE_JSON_UBUNTU)[0]
+        ]
+        open_tab.assert_called_once_with("https://endoflife.date/ubuntu")
+
     @freeze_time("2023-11-23")
     @mock.patch("urllib3.request")
     def test_norwegianblue_no_format(self, mock_request) -> None:
